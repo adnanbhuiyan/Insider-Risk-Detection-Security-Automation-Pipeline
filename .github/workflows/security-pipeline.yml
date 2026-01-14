@@ -1,0 +1,106 @@
+name: Security Pipeline
+
+on:
+  # Run on push to main branch
+  push:
+    branches:
+      - main
+      - master
+  # Run on pull requests
+  pull_request:
+    branches:
+      - main
+      - master
+  # Allow manual triggering
+  workflow_dispatch:
+  # Schedule runs (e.g., daily at midnight UTC)
+  schedule:
+    - cron: '0 0 * * *'
+
+jobs:
+  security-scan:
+    name: Security Detection Pipeline
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch all history for telemetry analysis
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+          cache: 'pip'
+      
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install semgrep
+      
+      - name: Install Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          trivy_version: 'latest'
+      
+      - name: Create configuration file
+        run: |
+          # Copy example config if config.json doesn't exist
+          if [ ! -f config.json ]; then
+            cp config.json.example config.json
+          fi
+          # Configure settings (users should update config.json with their values)
+          python -c "
+          import json
+          config = json.load(open('config.json'))
+          config['jira']['enabled'] = false  # Disable Jira in CI unless configured
+          config['reporting']['output_dir'] = './reports'
+          json.dump(config, open('config.json', 'w'), indent=2)
+          "
+      
+      - name: Run Security Pipeline
+        id: pipeline
+        run: |
+          python main.py --repo-path . --config config.json
+        continue-on-error: true  # Continue even if pipeline finds issues
+      
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: |
+            reports/
+            pipeline.log
+            pipeline_results.json
+          retention-days: 30
+      
+      - name: Upload pipeline results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-results
+          path: pipeline_results.json
+          retention-days: 30
+      
+      - name: Check for high-risk findings
+        run: |
+          if [ -f pipeline_results.json ]; then
+            HIGH_RISK=$(python -c "
+            import json
+            results = json.load(open('pipeline_results.json'))
+            high_risk = results.get('risk_scores', {}).get('high_risk_count', 0)
+            print(high_risk)
+            ")
+            
+            if [ "$HIGH_RISK" -gt 0 ]; then
+              echo "⚠️ Found $HIGH_RISK high-risk security findings"
+              echo "::warning::High-risk security findings detected. Please review the reports."
+              exit 1
+            else
+              echo "✓ No high-risk findings detected"
+            fi
+          fi
+

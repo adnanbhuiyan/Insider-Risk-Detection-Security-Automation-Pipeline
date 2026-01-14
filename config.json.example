@@ -1,0 +1,39 @@
+{
+  "telemetry": {
+    "anomaly_threshold": 0.7,
+    "lookback_days": 30
+  },
+  "semgrep": {
+    "enabled": true,
+    "rules": null,
+    "output_format": "json"
+  },
+  "trivy": {
+    "enabled": true,
+    "scan_type": "fs",
+    "severity": "MEDIUM"
+  },
+  "risk_scoring": {
+    "threshold": 7.0,
+    "weights": {
+      "severity": 0.4,
+      "exploitability": 0.3,
+      "impact": 0.2,
+      "context": 0.1
+    }
+  },
+  "reporting": {
+    "output_dir": "./reports",
+    "formats": ["json", "markdown"]
+  },
+  "jira": {
+    "enabled": false,
+    "server_url": "",
+    "email": "",
+    "api_token": "",
+    "project_key": "",
+    "issue_type": "Bug",
+    "assignee": null
+  }
+}
+

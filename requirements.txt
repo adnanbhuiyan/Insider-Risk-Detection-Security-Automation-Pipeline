@@ -1,0 +1,23 @@
+# Insider Risk Detection & Security Automation Pipeline
+# Python Dependencies
+
+# Core dependencies
+requests>=2.31.0
+
+# Optional: Jira integration (uncomment if using Jira)
+# jira>=3.5.0
+
+# Note: Semgrep and Trivy need to be installed separately:
+# 
+# Semgrep installation:
+#   pip install semgrep
+#   OR
+#   pip install semgrep[all]
+#
+# Trivy installation:
+#   Download from: https://github.com/aquasecurity/trivy/releases
+#   OR use package manager:
+#   - macOS: brew install trivy
+#   - Linux: See Trivy documentation
+#   - Windows: Download binary from releases page
+
